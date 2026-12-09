@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balance General - Finanzas MoDeLOs</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-bank2 me-2"></i>Finanzas MoDeLOs</a>
+
+            <div class="d-flex align-items-center ms-auto gap-2 flex-wrap">
+
+                <!-- Selector de Asociación exclusivo para SYS_ADMIN -->
+                <form th:if="${asociaciones != null}" method="get" action="/" class="d-flex align-items-center me-2">
+                    <select name="asociacionId" class="form-select form-select-sm bg-secondary text-white border-0"
+                        onchange="this.form.submit()">
+                        <option th:each="asoc : ${asociaciones}" th:value="${asoc.id}" th:text="${asoc.nombre}"
+                            th:selected="${asoc.id == asociacionIdActiva}"></option>
+                    </select>
+                </form>
+
+                <!-- Botón Panel SysAdmin -->
+                <button type="button" class="btn btn-warning btn-sm fw-semibold" data-bs-toggle="modal"
+                    data-bs-target="#modalSysAdmin" sec:authorize="hasRole('SYS_ADMIN')">
+                    <i class="bi bi-shield-lock-fill me-1"></i> SysAdmin
+                </button>
+
+                <!-- Botón Balance General PDF (ADMIN / SYS_ADMIN) -->
+                <a th:href="@{/reportes/balance-general(asociacionId=${asociacionIdActiva})}" target="_blank"
+                    class="btn btn-outline-info btn-sm" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+                    <i class="bi bi-file-earmark-bar-graph me-1"></i> PDF Balance General
+                </a>
+
+                <!-- Botón Estado de Cuenta Socio (Modal para Admin / Directo para Consulta) -->
+                <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal"
+                    data-bs-target="#modalReporteSocio" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> PDF por Socio
+                </button>
+
+                <a th:href="@{/reportes/mi-estado-cuenta}" target="_blank" class="btn btn-outline-light btn-sm"
+                    sec:authorize="hasRole('CONSULTA')">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Mi Estado de Cuenta
+                </a>
+
+                <!-- Menú Usuario -->
+                <div class="dropdown" sec:authorize="isAuthenticated()">
+                    <button
+                        class="btn btn-light btn-sm dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3"
+                        type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle text-primary"></i>
+                        <span class="fw-semibold" sec:authentication="name">Usuario</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        <li>
+                            <div class="dropdown-header border-bottom">
+                                <small class="text-muted d-block">Perfil activo:</small>
+                                <span class="badge bg-primary" sec:authentication="principal.authorities">ROLE</span>
+                            </div>
+                        </li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="p-2 m-0">
+                                <button type="submit" class="dropdown-item text-danger fw-bold small rounded">
+                                    <i class="bi bi-box-arrow-right me-1"></i> Cerrar Sesión
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+
+        <!-- TARJETAS DEL BALANCE GENERAL -->
+        <div class="row text-center mb-4">
+            <div class="col-md-4 mb-3">
+                <div class="card border-0 shadow-sm h-100 border-start border-success border-4">
+                    <div class="card-body">
+                        <div class="text-success mb-1"><i class="bi bi-arrow-down-left-circle-fill fs-2"></i></div>
+                        <h6 class="text-muted text-uppercase small fw-bold">Total Ingresos</h6>
+                        <h3 class="fw-bold text-success mb-0"
+                            th:text="${'$' + #numbers.formatDecimal(totalIngresos, 1, 'COMMA', 2, 'POINT')}">$0.00</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card border-0 shadow-sm h-100 border-start border-danger border-4">
+                    <div class="card-body">
+                        <div class="text-danger mb-1"><i class="bi bi-arrow-up-right-circle-fill fs-2"></i></div>
+                        <h6 class="text-muted text-uppercase small fw-bold">Total Egresos</h6>
+                        <h3 class="fw-bold text-danger mb-0"
+                            th:text="${'$' + #numbers.formatDecimal(totalEgresos, 1, 'COMMA', 2, 'POINT')}">$0.00</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card border-0 shadow-sm bg-dark text-white h-100 border-start border-warning border-4">
+                    <div class="card-body">
+                        <div class="text-warning mb-1"><i class="bi bi-safe2-fill fs-2"></i></div>
+                        <h6 class="text-light text-uppercase small fw-bold">
+                            <th:block th:with="nombreAsoc=${nombreAsociacion != null ? nombreAsociacion :
+                                (asociacionActiva != null ? asociacionActiva.nombre :
+                                (asociacion != null ? asociacion.nombre : null))}">
+                                <th:block th:if="${nombreAsoc != null}"
+                                    th:text="'Balance general / ' + ${nombreAsoc}">Balance general / Asociación</th:block>
+                                <th:block th:if="${nombreAsoc == null && asociaciones != null}">
+                                    <th:block th:each="asoc : ${asociaciones}" th:if="${asoc.id == asociacionIdActiva}">
+                                        <span th:text="'Balance general / ' + ${asoc.nombre}">Balance general / Asociación</span>
+                                    </th:block>
+                                </th:block>
+                                <span th:if="${nombreAsoc == null && (asociaciones == null || #lists.isEmpty(asociaciones))}">
+                                    Balance general
+                                </span>
+                            </th:block>
+                        </h6>
+                        <h3 class="fw-bold text-warning mb-0"
+                            th:text="${'$' + #numbers.formatDecimal(patrimonioNeto, 1, 'COMMA', 2, 'POINT')}">$0.00</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESUMEN CONTABLE POR CATEGORÍA (INGRESOS VS EGRESOS) -->
+        <div class="row mb-4">
+            <div class="col-md-6 mb-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white fw-bold text-success border-bottom">
+                        <i class="bi bi-plus-circle me-1"></i> Ingresos por Categoría
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm table-hover mb-0">
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(ingresosPorCategoria)}">
+                                    <td class="text-muted text-center py-3 small">Sin ingresos registrados</td>
+                                </tr>
+                                <tr th:each="item : ${ingresosPorCategoria}">
+                                    <td class="ps-3" th:text="${item[0]}">Cuotas</td>
+                                    <td class="text-end pe-3 fw-semibold text-success"
+                                        th:text="${'$' + #numbers.formatDecimal(item[1], 1, 'COMMA', 2, 'POINT')}">$0.00
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white fw-bold text-danger border-bottom">
+                        <i class="bi bi-dash-circle me-1"></i> Egresos por Categoría
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm table-hover mb-0">
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(egresosPorCategoria)}">
+                                    <td class="text-muted text-center py-3 small">Sin egresos registrados</td>
+                                </tr>
+                                <tr th:each="item : ${egresosPorCategoria}">
+                                    <td class="ps-3" th:text="${item[0]}">Operación</td>
+                                    <td class="text-end pe-3 fw-semibold text-danger"
+                                        th:text="${'$' + #numbers.formatDecimal(item[1], 1, 'COMMA', 2, 'POINT')}">$0.00
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL DE CONSULTAS CON FILTROS AVANZADOS -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <span class="fw-bold text-dark"><i class="bi bi-funnel-fill text-primary me-1"></i> Consulta con Filtros
+                    Avanzados</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
+                        data-bs-target="#modalMiembros" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+                        <i class="bi bi-people-fill me-1"></i> Gestionar Socios
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnNuevoMovimiento"
+                        data-bs-toggle="modal" data-bs-target="#modalMovimiento"
+                        sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+                        <i class="bi bi-plus-lg me-1"></i> Registrar Ingreso / Egreso
+                    </button>
+                </div>
+            </div>
+            <div class="card-body bg-light border-bottom">
+                <form th:action="@{/}" th:object="${filtro}" method="get" class="row g-2 align-items-end">
+                    <input type="hidden" name="asociacionId" th:value="${asociacionIdActiva}" />
+
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted mb-1">Desde</label>
+                        <input type="date" th:field="*{fechaInicio}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted mb-1">Hasta</label>
+                        <input type="date" th:field="*{fechaFin}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted mb-1">Tipo</label>
+                        <select th:field="*{tipo}" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <option value="INGRESO">INGRESO</option>
+                            <option value="EGRESO">EGRESO</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted mb-1">Categoría</label>
+                        <select th:field="*{categoriaId}" class="form-select form-select-sm">
+                            <option value="">Todas</option>
+                            <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted mb-1">Socio / Miembro</label>
+                        <select th:field="*{miembroId}" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <option th:each="m : ${miembros}" th:value="${m.id}" th:text="${m.nombre}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted mb-1">Texto / Folio</label>
+                        <input type="text" th:field="*{textoBusqueda}" class="form-control form-control-sm"
+                            placeholder="Concepto o 0001-CUMPLE">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted mb-1">Monto Mín ($)</label>
+                        <input type="number" step="0.01" th:field="*{montoMin}" class="form-control form-control-sm"
+                            placeholder="0.00">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted mb-1">Monto Máx ($)</label>
+                        <input type="number" step="0.01" th:field="*{montoMax}" class="form-control form-control-sm"
+                            placeholder="99999.00">
+                    </div>
+                    <div class="col-md-8 d-flex justify-content-end gap-2 mt-2">
+                        <a th:href="@{/(asociacionId=${asociacionIdActiva})}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-eraser me-1"></i> Limpiar Filtros
+                        </a>
+                        <button type="submit" class="btn btn-dark btn-sm px-3">
+                            <i class="bi bi-search me-1"></i> Filtrar Resultados
+                        </button>
+                        <a th:href="@{/reportes/filtrado(fechaInicio=${filtro.fechaInicio},fechaFin=${filtro.fechaFin},tipo=${filtro.tipo},categoriaId=${filtro.categoriaId},miembroId=${filtro.miembroId},montoMin=${filtro.montoMin},montoMax=${filtro.montoMax},textoBusqueda=${filtro.textoBusqueda},asociacionId=${asociacionIdActiva})}"
+                            target="_blank" class="btn btn-danger btn-sm">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Exportar Consulta a PDF
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TABLA DE RESULTADOS -->
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-muted small text-uppercase">
+                            <tr>
+                                <th class="ps-3">Fecha</th>
+                                <th>Socio / Miembro</th>
+                                <th>Tipo</th>
+                                <th>Categoría</th>
+                                <th>Ref / Folio</th>
+                                <th>Descripción</th>
+                                <th class="text-end pe-3">Monto</th>
+                                <th class="text-center" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(movimientos)}">
+                                <td colspan="8" class="text-center text-muted py-4">No se encontraron movimientos con
+                                    los criterios actuales.</td>
+                            </tr>
+                            <tr th:each="mov : ${movimientos}">
+                                <td class="ps-3" th:text="${mov.fecha}">2026-01-01</td>
+                                <td class="fw-semibold" th:text="${mov.miembro.nombre}">Nombre Socio</td>
+                                <td>
+                                    <span th:if="${mov.tipo.name() == 'INGRESO'}"
+                                        class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">INGRESO</span>
+                                    <span th:if="${mov.tipo.name() == 'EGRESO'}"
+                                        class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">EGRESO</span>
+                                </td>
+                                <td class="text-muted small"
+                                    th:text="${mov.categoria != null ? mov.categoria.nombre : '—'}">Categoría</td>
+                                <td class="text-muted small" th:text="${mov.referenciaComprobante ?: '—'}">0001-CUOTA</td>
+                                <td th:text="${mov.descripcion}">Descripción</td>
+                                <td class="text-end pe-3 fw-bold"
+                                    th:classappend="${mov.tipo.name() == 'INGRESO' ? 'text-success' : 'text-danger'}"
+                                    th:text="${'$' + #numbers.formatDecimal(mov.monto, 1, 'COMMA', 2, 'POINT')}">$0.00
+                                </td>
+                                <td class="text-center" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+                                    <div class="d-inline-flex align-items-center gap-2">
+                                        <button type="button" class="btn btn-link text-primary p-0 btn-editar-movimiento"
+                                            data-bs-toggle="modal" data-bs-target="#modalMovimiento"
+                                            th:data-id="${mov.id}"
+                                            th:data-fecha="${mov.fecha}"
+                                            th:data-tipo="${mov.tipo.name()}"
+                                            th:data-miembro-id="${mov.miembro != null ? mov.miembro.id : ''}"
+                                            th:data-categoria-id="${mov.categoria != null ? mov.categoria.id : ''}"
+                                            th:data-monto="${mov.monto}"
+                                            th:data-folio="${mov.referenciaComprobante ?: ''}"
+                                            th:data-descripcion="${mov.descripcion}"
+                                            title="Editar movimiento">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+
+                                        <form th:action="@{/movimientos/eliminar}" method="post" class="d-inline"
+                                            onsubmit="return confirm('¿Eliminar este registro financiero?');">
+                                            <input type="hidden" name="id" th:value="${mov.id}" />
+                                            <input type="hidden" name="asociacionId" th:value="${asociacionIdActiva}" />
+                                            <button type="submit" class="btn btn-link text-danger p-0" title="Eliminar movimiento">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PAGINACIÓN -->
+            <div th:if="${totalPaginas > 1}"
+                class="card-footer bg-white d-flex justify-content-between align-items-center">
+                <small class="text-muted">Total registros: <strong th:text="${totalRegistros}">0</strong></small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" th:classappend="${paginaActual == 0} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/(page=${paginaActual - 1},asociacionId=${asociacionIdActiva})}">Anterior</a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPaginas - 1)}"
+                            th:classappend="${i == paginaActual} ? 'active'">
+                            <a class="page-link" th:href="@{/(page=${i},asociacionId=${asociacionIdActiva})}"
+                                th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${paginaActual + 1 == totalPaginas} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/(page=${paginaActual + 1},asociacionId=${asociacionIdActiva})}">Siguiente</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL REGISTRAR / EDITAR INGRESO / EGRESO -->
+    <div class="modal fade" id="modalMovimiento" tabindex="-1" aria-hidden="true"
+        sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold" id="tituloModalMovimiento">
+                        <i class="bi bi-journal-plus me-2"></i>Registrar Movimiento
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form th:action="@{/movimientos/guardar}" th:object="${movimientoNuevo}" method="post" id="formMovimiento">
+                    <input type="hidden" th:field="*{id}" id="editMovimientoId" />
+                    <input type="hidden" name="asociacionId" th:value="${asociacionIdActiva}" />
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Fecha</label>
+                                <input type="date" th:field="*{fecha}" id="editMovFecha" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Tipo</label>
+                                <select th:field="*{tipo}" id="editMovTipo" class="form-select" required>
+                                    <option value="INGRESO">INGRESO (Entrada)</option>
+                                    <option value="EGRESO">EGRESO (Salida)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Socio / Responsable</label>
+                                <select th:field="*{miembro.id}" id="editMovMiembro" class="form-select" required>
+                                    <option th:each="m : ${miembros}" th:value="${m.id}" th:text="${m.nombre}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Categoría</label>
+                                <select th:field="*{categoria.id}" id="editMovCategoria" class="form-select" required>
+                                    <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Monto ($)</label>
+                                <input type="number" step="0.01" min="0.01" th:field="*{monto}" id="editMovMonto"
+                                    class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Referencia / Folio (Automático)</label>
+                                <input type="text" th:field="*{referenciaComprobante}" id="editMovFolio"
+                                    class="form-control bg-light" placeholder="0001-CONCEPTO" readonly>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Descripción / Concepto</label>
+                                <input type="text" th:field="*{descripcion}" id="editMovDescripcion" class="form-control"
+                                    placeholder="Ej. Cumple del Pastor" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary px-4">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GESTIONAR SOCIOS Y ROLES (SYS_ADMIN / ADMIN) -->
+    <div class="modal fade" id="modalMiembros" tabindex="-1" aria-hidden="true"
+        sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-people-fill me-2"></i>Gestión de Socios y Perfiles
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form th:action="@{/miembros/guardar}" method="post" class="card p-3 bg-light border-0 mb-4"
+                        id="formSocio">
+                        <input type="hidden" name="id" id="editMiembroId" />
+                        <input type="hidden" name="asociacionId" th:value="${asociacionIdActiva}" />
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Nombre Completo</label>
+                                <input type="text" name="nombre" id="editNombre" class="form-control form-control-sm"
+                                    required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Usuario Login</label>
+                                <input type="text" name="username" id="editUsername"
+                                    class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Contraseña</label>
+                                <input type="password" name="passwordPlano" id="editPasswordPlano"
+                                    class="form-control form-control-sm" placeholder="12345 por defecto">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-bold">Membresía</label>
+                                <select name="tipoMembresia" id="editMembresia" class="form-select form-select-sm">
+                                    <option value="APORTADOR">APORTADOR</option>
+                                    <option value="BENEFICIARIO">BENEFICIARIO</option>
+                                    <option value="DIRECTIVO">DIRECTIVO</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Perfil de Seguridad</label>
+                                <select name="rolNombre" id="editRol" class="form-select form-select-sm">
+                                    <option value="ROLE_CONSULTA">Solo Consulta (ROLE_CONSULTA)</option>
+                                    <option value="ROLE_ADMIN">Administrador (ROLE_ADMIN)</option>
+                                    <option value="ROLE_SYS_ADMIN" sec:authorize="hasRole('SYS_ADMIN')">SysAdmin (ROLE_SYS_ADMIN)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8 d-flex align-items-end justify-content-end gap-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm px-3"
+                                    id="btnLimpiarSocio">Nuevo / Limpiar</button>
+                                <button type="submit" class="btn btn-primary btn-sm px-4">Guardar Socio</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <table class="table table-sm table-hover align-middle">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Usuario</th>
+                                <th>Membresía</th>
+                                <th>Rol</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            <tr th:each="m : ${miembros}">
+                                <td class="fw-bold" th:text="${m.nombre}">Nombre</td>
+                                <td th:text="${m.username}">user</td>
+                                <td th:text="${m.tipoMembresia}">APORTADOR</td>
+                                <td><span class="badge bg-secondary"
+                                        th:text="${m.role != null ? m.role.descripcion : 'SIN_ROL'}">ROLE</span></td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-primary btn-sm btn-editar-socio"
+                                            th:data-id="${m.id}" th:data-nombre="${m.nombre}"
+                                            th:data-username="${m.username}" th:data-membresia="${m.tipoMembresia}"
+                                            th:data-rol="${m.role != null ? m.role.descripcion : 'ROLE_CONSULTA'}"
+                                            title="Editar socio">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+
+                                        <form
+                                            th:if="${m.role != null && m.role.descripcion != 'ROLE_ADMIN' && m.role.descripcion != 'ROLE_SYS_ADMIN'}"
+                                            th:action="@{/miembros/heredar/{id}(id=${m.id})}" method="post"
+                                            class="d-inline">
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                                title="Heredar rol de Administrador"
+                                                onclick="return confirm('¿Transferir administración a este socio?');">
+                                                <i class="bi bi-arrow-left-right"></i>
+                                            </button>
+                                        </form>
+
+                                        <form
+                                            th:if="${m.role != null && m.role.descripcion != 'ROLE_SYS_ADMIN' && m.username != #authentication.name}"
+                                            th:action="@{/miembros/eliminar/{id}(id=${m.id})}" method="post"
+                                            class="d-inline"
+                                            onsubmit="return confirm('¿Eliminar a este socio del sistema?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                title="Eliminar socio">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL REPORTE POR SOCIO -->
+    <div class="modal fade" id="modalReporteSocio" tabindex="-1" aria-hidden="true"
+        sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h6 class="modal-title fw-bold">Estado de Cuenta por Socio</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form th:action="@{/reportes/miembro}" method="get" target="_blank">
+                    <div class="modal-body">
+                        <label class="form-label small fw-bold">Selecciona Socio</label>
+                        <select name="miembroId" class="form-select form-select-sm" required>
+                            <option th:each="m : ${miembros}" th:value="${m.id}" th:text="${m.nombre}"></option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-dark btn-sm w-100">Descargar PDF</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SYSADMIN (NUEVA ASOCIACIÓN / CATEGORÍA) -->
+    <div class="modal fade" id="modalSysAdmin" tabindex="-1" aria-hidden="true" sec:authorize="hasRole('SYS_ADMIN')">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock-fill me-2"></i>Configuración Global
+                        SysAdmin</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form th:action="@{/sysadmin/asociaciones/guardar}" method="post" class="mb-4">
+                        <h6 class="fw-bold">Registrar Nueva Asociación</h6>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <input type="text" name="nombre" class="form-control form-control-sm"
+                                    placeholder="Nombre Asociación" required>
+                            </div>
+                            <div class="col-md-3">
+                                <input type="text" name="codigoAcceso" class="form-control form-control-sm"
+                                    placeholder="Código" required>
+                            </div>
+                            <div class="col-md-3">
+                                <input type="text" name="rfc" class="form-control form-control-sm" placeholder="RFC">
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-dark btn-sm">Crear Asociación</button>
+                            </div>
+                        </div>
+                    </form>
+                    <hr>
+                    <form th:action="@{/sysadmin/categorias/guardar}" method="post">
+                        <h6 class="fw-bold">Nueva Categoría Contable</h6>
+                        <div class="row g-2">
+                            <div class="col-md-7">
+                                <input type="text" name="nombre" class="form-control form-control-sm"
+                                    placeholder="Nombre Categoría" required>
+                            </div>
+                            <div class="col-md-5">
+                                <select name="tipoAplicable" class="form-select form-select-sm">
+                                    <option value="INGRESO">INGRESO</option>
+                                    <option value="EGRESO">EGRESO</option>
+                                    <option value="AMBOS">AMBOS</option>
+                                </select>
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-primary btn-sm">Agregar Categoría</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const modalMiembros = document.getElementById('modalMiembros');
+            const btnLimpiar = document.getElementById('btnLimpiarSocio');
+
+            function limpiarFormularioSocio() {
+                document.getElementById('editMiembroId').value = '';
+                document.getElementById('editNombre').value = '';
+                document.getElementById('editUsername').value = '';
+                document.getElementById('editPasswordPlano').value = '';
+                document.getElementById('editMembresia').value = 'APORTADOR';
+                const selectRol = document.getElementById('editRol');
+                if (selectRol) {
+                    selectRol.value = 'ROLE_CONSULTA';
+                }
+            }
+
+            document.body.addEventListener('click', function (event) {
+                const btnEditar = event.target.closest('.btn-editar-socio');
+                if (!btnEditar) return;
+
+                document.getElementById('editMiembroId').value = btnEditar.getAttribute('data-id') || '';
+                document.getElementById('editNombre').value = btnEditar.getAttribute('data-nombre') || '';
+                document.getElementById('editUsername').value = btnEditar.getAttribute('data-username') || '';
+                document.getElementById('editPasswordPlano').value = '';
+
+                const membresia = btnEditar.getAttribute('data-membresia');
+                if (membresia) {
+                    document.getElementById('editMembresia').value = membresia;
+                }
+
+                const rol = btnEditar.getAttribute('data-rol');
+                const selectRol = document.getElementById('editRol');
+                if (rol && selectRol) {
+                    const existeOpcion = Array.from(selectRol.options).some(opt => opt.value === rol);
+                    if (existeOpcion) {
+                        selectRol.value = rol;
+                    }
+                }
+            });
+
+            if (btnLimpiar) {
+                btnLimpiar.addEventListener('click', limpiarFormularioSocio);
+            }
+
+            if (modalMiembros) {
+                modalMiembros.addEventListener('hidden.bs.modal', limpiarFormularioSocio);
+            }
+
+            // Lógica de modal Movimiento (Nuevo vs Editar)
+            const modalMovimiento = document.getElementById('modalMovimiento');
+            const btnNuevoMovimiento = document.getElementById('btnNuevoMovimiento');
+            const tituloModalMov = document.getElementById('tituloModalMovimiento');
+
+            function limpiarFormularioMovimiento() {
+                if (tituloModalMov) {
+                    tituloModalMov.innerHTML = '<i class="bi bi-journal-plus me-2"></i>Registrar Movimiento';
+                }
+                document.getElementById('editMovimientoId').value = '';
+                document.getElementById('editMovFecha').value = new Date().toISOString().slice(0, 10);
+                document.getElementById('editMovTipo').value = 'INGRESO';
+                document.getElementById('editMovMonto').value = '';
+                document.getElementById('editMovFolio').value = '';
+                document.getElementById('editMovDescripcion').value = '';
+            }
+
+            if (btnNuevoMovimiento) {
+                btnNuevoMovimiento.addEventListener('click', limpiarFormularioMovimiento);
+            }
+
+            document.body.addEventListener('click', function (event) {
+                const btnEditarMov = event.target.closest('.btn-editar-movimiento');
+                if (!btnEditarMov) return;
+
+                if (tituloModalMov) {
+                    tituloModalMov.innerHTML = '<i class="bi bi-pencil-square me-2"></i>Editar Movimiento';
+                }
+
+                document.getElementById('editMovimientoId').value = btnEditarMov.getAttribute('data-id') || '';
+                document.getElementById('editMovFecha').value = btnEditarMov.getAttribute('data-fecha') || '';
+                document.getElementById('editMovTipo').value = btnEditarMov.getAttribute('data-tipo') || 'INGRESO';
+                document.getElementById('editMovMonto').value = btnEditarMov.getAttribute('data-monto') || '';
+                document.getElementById('editMovFolio').value = btnEditarMov.getAttribute('data-folio') || '';
+                document.getElementById('editMovDescripcion').value = btnEditarMov.getAttribute('data-descripcion') || '';
+
+                const miembroId = btnEditarMov.getAttribute('data-miembro-id');
+                if (miembroId) {
+                    document.getElementById('editMovMiembro').value = miembroId;
+                }
+
+                const categoriaId = btnEditarMov.getAttribute('data-categoria-id');
+                if (categoriaId) {
+                    document.getElementById('editMovCategoria').value = categoriaId;
+                }
+            });
+
+            if (modalMovimiento) {
+                modalMovimiento.addEventListener('hidden.bs.modal', limpiarFormularioMovimiento);
+            }
+        });
+    </script>
+</body>
+
+</html>

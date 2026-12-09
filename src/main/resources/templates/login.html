@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanzas MoDeLOs - Acceso</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1b365d 0%, #2b5876 50%, #4e4376 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 18px;
+            border: none;
+        }
+        .brand-icon {
+            font-size: 3.2rem;
+            color: #1b365d;
+        }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center p-3">
+    <div class="container" style="max-width: 430px;">
+        <div class="card login-card shadow-lg p-4 p-md-5">
+            <div class="card-body text-center">
+                <div class="mb-2">
+                    <i class="bi bi-bank2 brand-icon"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">Finanzas MoDeLOs</h3>
+                <p class="text-muted small mb-4">Balance General, Ingresos, Egresos y Auditoría</p>
+
+                <div th:if="${param.error}" class="alert alert-danger p-2 small rounded-3">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> Usuario o contraseña incorrectos.
+                </div>
+                <div th:if="${param.logout}" class="alert alert-success p-2 small rounded-3">
+                    <i class="bi bi-check-circle-fill me-1"></i> Sesión cerrada correctamente.
+                </div>
+
+                <form th:action="@{/login}" method="post" class="text-start mt-3">
+                    <div class="mb-3">
+                        <label for="username" class="form-label text-secondary small fw-semibold">Usuario</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-person-fill"></i></span>
+                            <input type="text" id="username" name="username" class="form-control" placeholder="Ej. admin, sysadmin, consulta" required autofocus>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label text-secondary small fw-semibold">Contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-lock-fill"></i></span>
+                            <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-3">
+                        Ingresar al Sistema <i class="bi bi-box-arrow-in-right ms-1"></i>
+                    </button>
+                </form>
+
+                <div class="mt-4 pt-3 border-top">
+                    <small class="text-muted d-block">Usuarios demo (clave: <code>12345</code>):</small>
+                    <small class="text-muted"><code>sysadmin</code> | <code>admin</code> | <code>consulta</code></small>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
