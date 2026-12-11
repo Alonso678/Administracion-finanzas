@@ -7,19 +7,49 @@
     <title>Balance General - Finanzas MoDeLOs</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/modelos-icon.svg}">
 </head>
 
 <body class="bg-light">
 
     <!-- NAVBAR -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-bank2 me-2"></i>Finanzas MoDeLOs</a>
+    <nav class="navbar navbar-dark bg-dark shadow-sm mb-4 py-3">
+        <div class="container d-flex flex-nowrap align-items-center justify-content-between gap-2">
+            <a class="navbar-brand d-flex align-items-center fw-bold flex-shrink-0 mb-0" th:href="@{/dashboard}">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 110" width="44" height="40" fill="none"
+                    class="me-2" style="width: 44px; height: 40px; flex-shrink: 0;" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="dashDoveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#ffffff" />
+                            <stop offset="55%" stop-color="#cbd5e1" />
+                            <stop offset="100%" stop-color="#7dd3fc" />
+                        </linearGradient>
+                        <linearGradient id="dashBookGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#93c5fd" />
+                            <stop offset="50%" stop-color="#ffffff" />
+                            <stop offset="100%" stop-color="#93c5fd" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M22 52 L14 52 L20 82 M46 52 C35 50, 26 42, 24 31 C30 31, 35 33, 39 36 C33 27, 32 16, 37 7 C46 19, 60 28, 76 34 C72 41, 68 48, 67 55 C77 45, 92 43, 102 51 C106 54, 106 58, 101 60 L105 63 L98 65 C98 76, 85 83, 66 80 L61 90 L57 78 C53 77, 50 75, 48 73"
+                        stroke="url(#dashDoveGrad)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M28 60 Q39 62 49 59 M29 66 Q39 68 48 65 M31 72 Q40 74 47 71"
+                        stroke="url(#dashDoveGrad)" stroke-width="3.2" stroke-linecap="round" />
+                    <path d="M98 68 L104 84"
+                        stroke="url(#dashDoveGrad)" stroke-width="5" stroke-linecap="round" />
+                    <path d="M22 87 C36 91, 49 85, 59 90 C69 85, 84 91, 102 86"
+                        stroke="url(#dashBookGrad)" stroke-width="4.5" stroke-linecap="round" />
+                    <path d="M27 93 C39 97, 50 92, 59 96 C69 92, 82 97, 98 92"
+                        stroke="url(#dashBookGrad)" stroke-width="3.5" stroke-linecap="round" />
+                    <path d="M54 99 Q60 104 66 99"
+                        stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" />
+                </svg>
+                <span>Finanzas MoDeLOs</span>
+            </a>
 
-            <div class="d-flex align-items-center ms-auto gap-2 flex-wrap">
+            <div class="d-flex align-items-center flex-nowrap ms-auto gap-2">
 
                 <!-- Selector de Asociación exclusivo para SYS_ADMIN -->
-                <form th:if="${asociaciones != null}" method="get" action="/" class="d-flex align-items-center me-2">
+                <form th:if="${asociaciones != null}" method="get" action="/" class="d-flex align-items-center flex-shrink-0 mb-0">
                     <select name="asociacionId" class="form-select form-select-sm bg-secondary text-white border-0"
                         onchange="this.form.submit()">
                         <option th:each="asoc : ${asociaciones}" th:value="${asoc.id}" th:text="${asoc.nombre}"
@@ -28,32 +58,32 @@
                 </form>
 
                 <!-- Botón Panel SysAdmin -->
-                <button type="button" class="btn btn-warning btn-sm fw-semibold" data-bs-toggle="modal"
+                <button type="button" class="btn btn-warning btn-sm fw-semibold flex-shrink-0 text-nowrap" data-bs-toggle="modal"
                     data-bs-target="#modalSysAdmin" sec:authorize="hasRole('SYS_ADMIN')">
                     <i class="bi bi-shield-lock-fill me-1"></i> SysAdmin
                 </button>
 
                 <!-- Botón Balance General PDF (ADMIN / SYS_ADMIN) -->
                 <a th:href="@{/reportes/balance-general(asociacionId=${asociacionIdActiva})}" target="_blank"
-                    class="btn btn-outline-info btn-sm" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+                    class="btn btn-outline-info btn-sm flex-shrink-0 text-nowrap" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
                     <i class="bi bi-file-earmark-bar-graph me-1"></i> PDF Balance General
                 </a>
 
                 <!-- Botón Estado de Cuenta Socio (Modal para Admin / Directo para Consulta) -->
-                <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal"
+                <button type="button" class="btn btn-outline-light btn-sm flex-shrink-0 text-nowrap" data-bs-toggle="modal"
                     data-bs-target="#modalReporteSocio" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
                     <i class="bi bi-file-earmark-pdf me-1"></i> PDF por Socio
                 </button>
 
-                <a th:href="@{/reportes/mi-estado-cuenta}" target="_blank" class="btn btn-outline-light btn-sm"
+                <a th:href="@{/reportes/mi-estado-cuenta}" target="_blank" class="btn btn-outline-light btn-sm flex-shrink-0 text-nowrap"
                     sec:authorize="hasRole('CONSULTA')">
                     <i class="bi bi-file-earmark-pdf me-1"></i> Mi Estado de Cuenta
                 </a>
 
                 <!-- Menú Usuario -->
-                <div class="dropdown" sec:authorize="isAuthenticated()">
+                <div class="dropdown flex-shrink-0" sec:authorize="isAuthenticated()">
                     <button
-                        class="btn btn-light btn-sm dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3"
+                        class="btn btn-light btn-sm dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3 text-nowrap"
                         type="button" data-bs-toggle="dropdown">
                         <i class="bi bi-person-circle text-primary"></i>
                         <span class="fw-semibold" sec:authentication="name">Usuario</span>
@@ -177,85 +207,39 @@
             </div>
         </div>
 
-        <!-- PANEL DE CONSULTAS CON FILTROS AVANZADOS -->
+        <!-- PANEL DE MOVIMIENTOS (ACCIONES SEPARADAS DE FILTROS AVANZADOS) -->
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-                <span class="fw-bold text-dark"><i class="bi bi-funnel-fill text-primary me-1"></i> Consulta con Filtros
-                    Avanzados</span>
-                <div class="d-flex gap-2">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+                <!-- Izquierda: Disparador del panel lateral de Filtros Avanzados -->
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-1"
+                        data-bs-toggle="offcanvas" data-bs-target="#offcanvasFiltros"
+                        aria-controls="offcanvasFiltros">
+                        <i class="bi bi-sliders2 text-primary"></i>
+                        <span class="fw-semibold">Filtros Avanzados</span>
+                        <span th:if="${filtro.fechaInicio != null || filtro.fechaFin != null || (filtro.tipo != null && !#strings.isEmpty(filtro.tipo)) || filtro.categoriaId != null || filtro.miembroId != null || filtro.montoMin != null || filtro.montoMax != null || (filtro.textoBusqueda != null && !#strings.isEmpty(filtro.textoBusqueda))}"
+                            class="badge rounded-pill bg-primary ms-1">Activos</span>
+                    </button>
+
+                    <a th:if="${filtro.fechaInicio != null || filtro.fechaFin != null || (filtro.tipo != null && !#strings.isEmpty(filtro.tipo)) || filtro.categoriaId != null || filtro.miembroId != null || filtro.montoMin != null || filtro.montoMax != null || (filtro.textoBusqueda != null && !#strings.isEmpty(filtro.textoBusqueda))}"
+                        th:href="@{/(asociacionId=${asociacionIdActiva})}"
+                        class="btn btn-link btn-sm text-secondary text-decoration-none px-2"
+                        title="Restablecer filtros">
+                        <i class="bi bi-x-circle me-1"></i>Limpiar
+                    </a>
+                </div>
+
+                <!-- Derecha: Acciones administrativas -->
+                <div class="d-flex flex-wrap gap-2" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
                     <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
-                        data-bs-target="#modalMiembros" sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+                        data-bs-target="#modalMiembros">
                         <i class="bi bi-people-fill me-1"></i> Gestionar Socios
                     </button>
                     <button type="button" class="btn btn-primary btn-sm" id="btnNuevoMovimiento"
-                        data-bs-toggle="modal" data-bs-target="#modalMovimiento"
-                        sec:authorize="hasAnyRole('SYS_ADMIN', 'ADMIN')">
+                        data-bs-toggle="modal" data-bs-target="#modalMovimiento">
                         <i class="bi bi-plus-lg me-1"></i> Registrar Ingreso / Egreso
                     </button>
                 </div>
-            </div>
-            <div class="card-body bg-light border-bottom">
-                <form th:action="@{/}" th:object="${filtro}" method="get" class="row g-2 align-items-end">
-                    <input type="hidden" name="asociacionId" th:value="${asociacionIdActiva}" />
-
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Desde</label>
-                        <input type="date" th:field="*{fechaInicio}" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Hasta</label>
-                        <input type="date" th:field="*{fechaFin}" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Tipo</label>
-                        <select th:field="*{tipo}" class="form-select form-select-sm">
-                            <option value="">Todos</option>
-                            <option value="INGRESO">INGRESO</option>
-                            <option value="EGRESO">EGRESO</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Categoría</label>
-                        <select th:field="*{categoriaId}" class="form-select form-select-sm">
-                            <option value="">Todas</option>
-                            <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Socio / Miembro</label>
-                        <select th:field="*{miembroId}" class="form-select form-select-sm">
-                            <option value="">Todos</option>
-                            <option th:each="m : ${miembros}" th:value="${m.id}" th:text="${m.nombre}"></option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Texto / Folio</label>
-                        <input type="text" th:field="*{textoBusqueda}" class="form-control form-control-sm"
-                            placeholder="Concepto o 0001-CUMPLE">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Monto Mín ($)</label>
-                        <input type="number" step="0.01" th:field="*{montoMin}" class="form-control form-control-sm"
-                            placeholder="0.00">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Monto Máx ($)</label>
-                        <input type="number" step="0.01" th:field="*{montoMax}" class="form-control form-control-sm"
-                            placeholder="99999.00">
-                    </div>
-                    <div class="col-md-8 d-flex justify-content-end gap-2 mt-2">
-                        <a th:href="@{/(asociacionId=${asociacionIdActiva})}" class="btn btn-outline-secondary btn-sm">
-                            <i class="bi bi-eraser me-1"></i> Limpiar Filtros
-                        </a>
-                        <button type="submit" class="btn btn-dark btn-sm px-3">
-                            <i class="bi bi-search me-1"></i> Filtrar Resultados
-                        </button>
-                        <a th:href="@{/reportes/filtrado(fechaInicio=${filtro.fechaInicio},fechaFin=${filtro.fechaFin},tipo=${filtro.tipo},categoriaId=${filtro.categoriaId},miembroId=${filtro.miembroId},montoMin=${filtro.montoMin},montoMax=${filtro.montoMax},textoBusqueda=${filtro.textoBusqueda},asociacionId=${asociacionIdActiva})}"
-                            target="_blank" class="btn btn-danger btn-sm">
-                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Exportar Consulta a PDF
-                        </a>
-                    </div>
-                </form>
             </div>
 
             <!-- TABLA DE RESULTADOS -->
@@ -264,7 +248,8 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light text-muted small text-uppercase">
                             <tr>
-                                <th class="ps-3">Fecha</th>
+                                <th class="ps-3" style="width: 55px;">#</th>
+                                <th>Fecha</th>
                                 <th>Socio / Miembro</th>
                                 <th>Tipo</th>
                                 <th>Categoría</th>
@@ -276,11 +261,13 @@
                         </thead>
                         <tbody>
                             <tr th:if="${#lists.isEmpty(movimientos)}">
-                                <td colspan="8" class="text-center text-muted py-4">No se encontraron movimientos con
+                                <td colspan="9" class="text-center text-muted py-4">No se encontraron movimientos con
                                     los criterios actuales.</td>
                             </tr>
-                            <tr th:each="mov : ${movimientos}">
-                                <td class="ps-3" th:text="${mov.fecha}">2026-01-01</td>
+                            <tr th:each="mov, iterStat : ${movimientos}">
+                                <td class="ps-3 text-muted small fw-semibold"
+                                    th:text="${(paginaActual * 15) + iterStat.index + 1}">1</td>
+                                <td th:text="${mov.fecha}">2026-01-01</td>
                                 <td class="fw-semibold" th:text="${mov.miembro.nombre}">Nombre Socio</td>
                                 <td>
                                     <span th:if="${mov.tipo.name() == 'INGRESO'}"
@@ -336,20 +323,108 @@
                     <ul class="pagination pagination-sm mb-0">
                         <li class="page-item" th:classappend="${paginaActual == 0} ? 'disabled'">
                             <a class="page-link"
-                                th:href="@{/(page=${paginaActual - 1},asociacionId=${asociacionIdActiva})}">Anterior</a>
+                                th:href="@{/(page=${paginaActual - 1},asociacionId=${asociacionIdActiva},fechaInicio=${filtro.fechaInicio},fechaFin=${filtro.fechaFin},tipo=${filtro.tipo},categoriaId=${filtro.categoriaId},miembroId=${filtro.miembroId},montoMin=${filtro.montoMin},montoMax=${filtro.montoMax},textoBusqueda=${filtro.textoBusqueda})}">Anterior</a>
                         </li>
                         <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPaginas - 1)}"
                             th:classappend="${i == paginaActual} ? 'active'">
-                            <a class="page-link" th:href="@{/(page=${i},asociacionId=${asociacionIdActiva})}"
+                            <a class="page-link"
+                                th:href="@{/(page=${i},asociacionId=${asociacionIdActiva},fechaInicio=${filtro.fechaInicio},fechaFin=${filtro.fechaFin},tipo=${filtro.tipo},categoriaId=${filtro.categoriaId},miembroId=${filtro.miembroId},montoMin=${filtro.montoMin},montoMax=${filtro.montoMax},textoBusqueda=${filtro.textoBusqueda})}"
                                 th:text="${i + 1}">1</a>
                         </li>
                         <li class="page-item" th:classappend="${paginaActual + 1 == totalPaginas} ? 'disabled'">
                             <a class="page-link"
-                                th:href="@{/(page=${paginaActual + 1},asociacionId=${asociacionIdActiva})}">Siguiente</a>
+                                th:href="@{/(page=${paginaActual + 1},asociacionId=${asociacionIdActiva},fechaInicio=${filtro.fechaInicio},fechaFin=${filtro.fechaFin},tipo=${filtro.tipo},categoriaId=${filtro.categoriaId},miembroId=${filtro.miembroId},montoMin=${filtro.montoMin},montoMax=${filtro.montoMax},textoBusqueda=${filtro.textoBusqueda})}">Siguiente</a>
                         </li>
                     </ul>
                 </nav>
             </div>
+        </div>
+    </div>
+
+    <!-- PANEL LATERAL IZQUIERDO (OFFCANVAS): FILTROS AVANZADOS -->
+    <div class="offcanvas offcanvas-start border-0 shadow" tabindex="-1" id="offcanvasFiltros"
+        aria-labelledby="offcanvasFiltrosLabel">
+        <div class="offcanvas-header bg-dark text-white">
+            <h5 class="offcanvas-title fw-bold d-flex align-items-center" id="offcanvasFiltrosLabel">
+                <i class="bi bi-funnel-fill text-warning me-2"></i>Consulta con Filtros Avanzados
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"
+                aria-label="Cerrar"></button>
+        </div>
+        <div class="offcanvas-body bg-light">
+            <form th:action="@{/}" th:object="${filtro}" method="get" class="d-flex flex-column gap-3">
+                <input type="hidden" name="asociacionId" th:value="${asociacionIdActiva}" />
+
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-muted mb-1">Desde</label>
+                        <input type="date" th:field="*{fechaInicio}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-muted mb-1">Hasta</label>
+                        <input type="date" th:field="*{fechaFin}" class="form-control form-control-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label small fw-semibold text-muted mb-1">Tipo</label>
+                    <select th:field="*{tipo}" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option value="INGRESO">INGRESO</option>
+                        <option value="EGRESO">EGRESO</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label small fw-semibold text-muted mb-1">Categoría</label>
+                    <select th:field="*{categoriaId}" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label small fw-semibold text-muted mb-1">Socio / Miembro</label>
+                    <select th:field="*{miembroId}" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option th:each="m : ${miembros}" th:value="${m.id}" th:text="${m.nombre}"></option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label small fw-semibold text-muted mb-1">Texto / Folio</label>
+                    <input type="text" th:field="*{textoBusqueda}" class="form-control form-control-sm"
+                        placeholder="Concepto o 0001-CUMPLE">
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-muted mb-1">Monto Mín ($)</label>
+                        <input type="number" step="0.01" th:field="*{montoMin}" class="form-control form-control-sm"
+                            placeholder="0.00">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-muted mb-1">Monto Máx ($)</label>
+                        <input type="number" step="0.01" th:field="*{montoMax}" class="form-control form-control-sm"
+                            placeholder="99999.00">
+                    </div>
+                </div>
+
+                <hr class="my-2">
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-dark btn-sm">
+                        <i class="bi bi-search me-1"></i> Filtrar Resultados
+                    </button>
+                    <a th:href="@{/(asociacionId=${asociacionIdActiva})}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-eraser me-1"></i> Limpiar Filtros
+                    </a>
+                    <a th:href="@{/reportes/filtrado(fechaInicio=${filtro.fechaInicio},fechaFin=${filtro.fechaFin},tipo=${filtro.tipo},categoriaId=${filtro.categoriaId},miembroId=${filtro.miembroId},montoMin=${filtro.montoMin},montoMax=${filtro.montoMax},textoBusqueda=${filtro.textoBusqueda},asociacionId=${asociacionIdActiva})}"
+                        target="_blank" class="btn btn-danger btn-sm">
+                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Exportar Consulta a PDF
+                    </a>
+                </div>
+            </form>
         </div>
     </div>
 

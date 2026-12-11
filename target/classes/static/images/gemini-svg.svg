@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 110" width="32" height="30" fill="none">
+  <defs>
+    <linearGradient id="doveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#cbd5e1" />
+      <stop offset="100%" stop-color="#7dd3fc" />
+    </linearGradient>
+    <linearGradient id="bookGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#93c5fd" />
+      <stop offset="50%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#93c5fd" />
+    </linearGradient>
+  </defs>
+
+  
+  <path d="M22 52 L14 52 L20 82 M46 52 C35 50, 26 42, 24 31 C30 31, 35 33, 39 36 C33 27, 32 16, 37 7 C46 19, 60 28, 76 34 C72 41, 68 48, 67 55 C77 45, 92 43, 102 51 C106 54, 106 58, 101 60 L105 63 L98 65 C98 76, 85 83, 66 80 L61 90 L57 78 C53 77, 50 75, 48 73" stroke="url(#doveGrad)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+
+  
+  <path d="M28 60 Q39 62 49 59 M29 66 Q39 68 48 65 M31 72 Q40 74 47 71" stroke="url(#doveGrad)" stroke-width="3.2" stroke-linecap="round" />
+
+  
+  <path d="M98 68 L104 84" stroke="url(#doveGrad)" stroke-width="5" stroke-linecap="round" />
+
+  
+  <path d="M22 87 C36 91, 49 85, 59 90 C69 85, 84 91, 102 86" stroke="url(#bookGrad)" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M27 93 C39 97, 50 92, 59 96 C69 92, 82 97, 98 92" stroke="url(#bookGrad)" stroke-width="3.5" stroke-linecap="round" />
+  <path d="M54 99 Q60 104 66 99" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" />
+</svg>
