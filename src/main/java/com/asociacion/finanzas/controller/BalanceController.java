@@ -29,17 +29,28 @@ public class BalanceController {
 
     @GetMapping("/")
     public String dashboard(@ModelAttribute("filtro") FiltroMovimientoDTO filtro,
-                            @RequestParam(value = "asociacionId", required = false) Long asociacionIdParam,
-                            @RequestParam(value = "page", defaultValue = "0") int page,
-                            Model model) {
+            @RequestParam(value = "asociacionId", required = false) Long asociacionIdParam,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            Model model) {
 
         Miembro usuarioActivo = finanzasService.obtenerUsuarioAutenticado();
         boolean esSysAdmin = "ROLE_SYS_ADMIN".equals(usuarioActivo.getRole().getDescripcion());
 
-        // SYS_ADMIN puede cambiar de asociación; ADMIN y CONSULTA ven estrictamente la suya
+        // SYS_ADMIN puede cambiar de asociación; ADMIN y CONSULTA ven estrictamente la
+        // suya
         Long asociacionIdActiva = (esSysAdmin && asociacionIdParam != null)
                 ? asociacionIdParam
                 : usuarioActivo.getAsociacion().getId();
+
+        // Resolver la asociación activa para mostrar su nombre en la cabecera del
+        // balance en todos los roles
+        Asociacion asociacionActiva = (usuarioActivo.getAsociacion() != null
+                && asociacionIdActiva.equals(usuarioActivo.getAsociacion().getId()))
+                        ? usuarioActivo.getAsociacion()
+                        : finanzasService.obtenerTodasLasAsociaciones().stream()
+                                .filter(a -> a.getId().equals(asociacionIdActiva))
+                                .findFirst()
+                                .orElse(usuarioActivo.getAsociacion());
 
         // 1. Balance General (Ingresos, Egresos, Patrimonio Neto)
         Map<String, BigDecimal> balance = finanzasService.obtenerBalanceGeneral(asociacionIdActiva);
@@ -48,11 +59,14 @@ public class BalanceController {
         model.addAttribute("patrimonioNeto", balance.get("patrimonioNeto"));
 
         // 2. Desglose por categorías para el panel de Balance General
-        model.addAttribute("ingresosPorCategoria", finanzasService.obtenerDesglosePorCategoria(asociacionIdActiva, TipoMovimiento.INGRESO));
-        model.addAttribute("egresosPorCategoria", finanzasService.obtenerDesglosePorCategoria(asociacionIdActiva, TipoMovimiento.EGRESO));
+        model.addAttribute("ingresosPorCategoria",
+                finanzasService.obtenerDesglosePorCategoria(asociacionIdActiva, TipoMovimiento.INGRESO));
+        model.addAttribute("egresosPorCategoria",
+                finanzasService.obtenerDesglosePorCategoria(asociacionIdActiva, TipoMovimiento.EGRESO));
 
         // 3. Consulta paginada con filtros avanzados
-        Page<Movimiento> paginaMovimientos = finanzasService.buscarMovimientosPaginados(asociacionIdActiva, filtro, page, 15);
+        Page<Movimiento> paginaMovimientos = finanzasService.buscarMovimientosPaginados(asociacionIdActiva, filtro,
+                page, 15);
         model.addAttribute("movimientos", paginaMovimientos.getContent());
         model.addAttribute("paginaActual", page);
         model.addAttribute("totalPaginas", paginaMovimientos.getTotalPages());
@@ -64,6 +78,8 @@ public class BalanceController {
         model.addAttribute("categorias", finanzasService.obtenerTodasLasCategorias());
         model.addAttribute("movimientoNuevo", new Movimiento());
         model.addAttribute("asociacionIdActiva", asociacionIdActiva);
+        model.addAttribute("asociacionActiva", asociacionActiva);
+        model.addAttribute("nombreAsociacion", asociacionActiva != null ? asociacionActiva.getNombre() : null);
         model.addAttribute("usuarioActivo", usuarioActivo);
 
         if (esSysAdmin) {
@@ -76,7 +92,7 @@ public class BalanceController {
     @PostMapping("/movimientos/guardar")
     @PreAuthorize("hasAnyRole('SYS_ADMIN', 'ADMIN')")
     public String guardarMovimiento(@ModelAttribute("movimientoNuevo") Movimiento movimiento,
-                                    @RequestParam(value = "asociacionId", required = false) Long asociacionId) {
+            @RequestParam(value = "asociacionId", required = false) Long asociacionId) {
         finanzasService.registrarMovimiento(movimiento, asociacionId);
         return asociacionId != null ? "redirect:/?asociacionId=" + asociacionId : "redirect:/";
     }
@@ -84,7 +100,7 @@ public class BalanceController {
     @PostMapping("/movimientos/eliminar")
     @PreAuthorize("hasAnyRole('SYS_ADMIN', 'ADMIN')")
     public String eliminarMovimiento(@RequestParam("id") Long id,
-                                     @RequestParam(value = "asociacionId", required = false) Long asociacionId) {
+            @RequestParam(value = "asociacionId", required = false) Long asociacionId) {
         finanzasService.eliminarMovimiento(id);
         return asociacionId != null ? "redirect:/?asociacionId=" + asociacionId : "redirect:/";
     }
@@ -94,11 +110,11 @@ public class BalanceController {
     @GetMapping("/reportes/balance-general")
     @PreAuthorize("hasAnyRole('SYS_ADMIN', 'ADMIN')")
     public void descargarBalanceGeneral(@RequestParam(value = "asociacionId", required = false) Long asociacionId,
-                                        HttpServletResponse response) throws Exception {
+            HttpServletResponse response) throws Exception {
         Miembro usuario = finanzasService.obtenerUsuarioAutenticado();
         Asociacion asoc = (asociacionId != null && "ROLE_SYS_ADMIN".equals(usuario.getRole().getDescripcion()))
                 ? finanzasService.obtenerTodasLasAsociaciones().stream()
-                    .filter(a -> a.getId().equals(asociacionId)).findFirst().orElse(usuario.getAsociacion())
+                        .filter(a -> a.getId().equals(asociacionId)).findFirst().orElse(usuario.getAsociacion())
                 : usuario.getAsociacion();
 
         byte[] pdf = reportePdfService.generarPdfBalanceGeneral(asoc);
@@ -108,12 +124,12 @@ public class BalanceController {
     @GetMapping("/reportes/filtrado")
     @PreAuthorize("hasAnyRole('SYS_ADMIN', 'ADMIN', 'CONSULTA')")
     public void descargarReporteFiltrado(@ModelAttribute FiltroMovimientoDTO filtro,
-                                         @RequestParam(value = "asociacionId", required = false) Long asociacionId,
-                                         HttpServletResponse response) throws Exception {
+            @RequestParam(value = "asociacionId", required = false) Long asociacionId,
+            HttpServletResponse response) throws Exception {
         Miembro usuario = finanzasService.obtenerUsuarioAutenticado();
         Asociacion asoc = (asociacionId != null && "ROLE_SYS_ADMIN".equals(usuario.getRole().getDescripcion()))
                 ? finanzasService.obtenerTodasLasAsociaciones().stream()
-                    .filter(a -> a.getId().equals(asociacionId)).findFirst().orElse(usuario.getAsociacion())
+                        .filter(a -> a.getId().equals(asociacionId)).findFirst().orElse(usuario.getAsociacion())
                 : usuario.getAsociacion();
 
         byte[] pdf = reportePdfService.generarPdfMovimientosFiltrados(asoc, filtro);
@@ -123,11 +139,11 @@ public class BalanceController {
     @GetMapping("/reportes/miembro")
     @PreAuthorize("hasAnyRole('SYS_ADMIN', 'ADMIN')")
     public void descargarReporteMiembro(@RequestParam("miembroId") Long miembroId,
-                                        HttpServletResponse response) throws Exception {
+            HttpServletResponse response) throws Exception {
         Miembro miembro = finanzasService.obtenerMiembroPorId(miembroId)
                 .orElseThrow(() -> new IllegalArgumentException("Miembro no encontrado"));
         byte[] pdf = reportePdfService.generarPdfEstadoCuentaMiembro(miembro);
-        escribirPdfEnRespuesta(response, pdf, "Estado_Cuenta_" + miembro.getNombre().replaceAll("\s+", "_") + ".pdf");
+        escribirPdfEnRespuesta(response, pdf, "Estado_Cuenta_" + miembro.getNombre().replaceAll("\\s+", "_") + ".pdf");
     }
 
     @GetMapping("/reportes/mi-estado-cuenta")
